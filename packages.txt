@@ -1,0 +1,8 @@
+# Chương trình hệ thống cần cài thêm ngoài pip.
+# Đây là danh sách dùng cho Streamlit Community Cloud, nơi Tesseract KHÔNG
+# nằm trong PATH của Windows mà phải được cài riêng qua trình quản lý gói.
+#
+# Nếu chạy local trên máy: bỏ qua file này, tự cài Tesseract từ
+# https://github.com/tesseract-ocr/tesseract và chọn bản có tiếng Việt.
+tesseract
+tesseract-vie

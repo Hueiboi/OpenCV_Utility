@@ -1,0 +1,21 @@
+# Thư viện Python cho dự án OCR.
+# Cài bằng:  pip install -r requirements.txt
+#
+# LƯU Ý: ngoài các gói này, máy còn phải cài bản thân Tesseract OCR
+# (https://github.com/tesseract-ocr/tesseract) và gói ngôn ngữ `vie`.
+# Xem file packages.txt nếu deploy lên Streamlit Community Cloud.
+
+# --- Giao diện web (app.py) ---
+# Cần >= 1.50: từ bản này tham số use_container_width được thay bằng width='stretch'
+streamlit>=1.50
+python-docx>=1.0
+pillow>=10.0.0
+
+# --- Tiền xử lý ảnh (pre_processing.py) ---
+opencv-python>=4.8.0
+
+# --- Nhận dạng chữ ---
+pytesseract>=0.3.10
+
+# --- Đo độ chính xác (CER) ---
+jiwer>=3.0.0

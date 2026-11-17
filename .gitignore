@@ -1,0 +1,24 @@
+# Bytecode Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Môi trường ảo
+.venv/
+venv/
+env/
+
+# Kết quả sinh ra khi chạy tool (--save)
+out/
+output/
+
+# File tạm
+*.log
+*.tmp
+*~
+
+# Trình biên dịch / IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store

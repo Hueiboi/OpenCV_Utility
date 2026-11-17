@@ -110,34 +110,37 @@ nếu không tìm thấy khung.
 
 ### 3.5 Trạng thái chuyển đổi của `pre_processing.py`
 
-`pre_processing.py` hiện đang hoạt động ổn định và đã có số đo thực nghiệm
-(xem [`02_OCR.md`](02_OCR.md)). Tệp được giữ nguyên cho tới giai đoạn 5, sau đó
-tách theo bảng dưới đây. Logic không thay đổi.
+Năm bước đầu của chuỗi đã nằm trong `core_ops.py`. `pre_processing.py` hiện chỉ còn
+ba hàm đặc thù OCR và hàm `pipeline` ghép bảy bước gọi lại các phép dùng chung.
 
-| Hàm hiện tại | Chuyển về |
+Việc tách được kiểm chứng bằng `ocr.py`: CER và năm ảnh từng bước trong `output/`
+giữ nguyên từng byte so với trước khi tách, tức là logic không thay đổi.
+
+| Hàm trước khi tách | Hiện nằm ở |
 | --- | --- |
 | `to_grayscale` | `core_ops.to_gray` |
 | `correct_lighting` | `core_ops.clahe` |
 | `denoise` | `core_ops.median_denoise` |
 | `threshold` | `core_ops.binarize_adaptive` |
 | `ensure_polarity` | `core_ops.ensure_white_background` |
-| `deskew` | `pipelines/ocr.deskew` |
-| `estimate_char_height` | `pipelines/ocr.estimate_char_height` |
-| `resize_for_ocr` | `pipelines/ocr.resize_for_ocr` |
-| `pipeline` | `pipelines/ocr.preprocess` |
+| `deskew` | `pre_processing` — chuyển sang `pipelines/ocr.py` khi tạo thư mục này |
+| `estimate_char_height` | `pre_processing` — như trên |
+| `resize_for_ocr` | `pre_processing` — như trên |
+| `pipeline` | `pre_processing` — như trên |
 
 Tệp `ocr.py` ở thư mục gốc là script đo CER phục vụ đánh giá, không thuộc ứng
-dụng. Ở giai đoạn 5 tệp được đổi tên thành `benchmark_ocr.py` để tránh nhầm với
-`pipelines/ocr.py`.
+dụng. Khi có `pipelines/ocr.py`, tệp được đổi tên thành `benchmark_ocr.py` để tránh
+trùng tên.
 
 ## 4. Trạng thái triển khai
 
 | Hạng mục | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| OCR: bảy bước tiền xử lý | Hoàn thành | 186 dòng, đã đo CER |
+| OCR: bảy bước tiền xử lý | Hoàn thành | đã đo CER |
 | OCR: giao diện | Hoàn thành | một vùng tải ảnh, ba tab con |
 | Tài liệu kỹ thuật | Hoàn thành | bốn tệp trong `docs/` |
-| `core_ops.py` | Chưa bắt đầu | giai đoạn 1 |
+| `core_ops.py` | Hoàn thành | 12 hàm, ba nhóm I/O — ánh sáng — hình học |
+| `pre_processing.py` | Hoàn thành | chỉ còn ba hàm đặc thù OCR và `pipeline`; CER không đổi sau khi tách |
 | Scanner | Chưa bắt đầu | giai đoạn 2 |
 | OMR | Chưa bắt đầu | giai đoạn 3 |
 | Dựng lại `app.py` thành ba tab lớn | Chưa bắt đầu | sau khi đủ ba pipeline |
@@ -157,14 +160,15 @@ dụng. Ở giai đoạn 5 tệp được đổi tên thành `benchmark_ocr.py` 
 
 ## 6. Lộ trình
 
-1. `core_ops.py` — chỉ chứa phép nguyên thuỷ.
+1. ~~`core_ops.py` — chỉ chứa phép nguyên thuỷ.~~ Đã xong.
 2. `pipelines/scanner.py` — ghép `find_document` và `warp_document`; kiểm thử với
    ba ảnh: thẳng, nghiêng nhẹ, nghiêng mạnh.
 3. `pipelines/omr.py` — dùng lại `find_document` và `warp_document` từ `core_ops`,
    không import từ Scanner.
 4. Dựng lại `app.py` thành ba tab, nối các pipeline, bổ sung nút chuyển ảnh đã scan
    sang tab OCR.
-5. Tách `pre_processing.py`: năm hàm về `core_ops`, ba hàm về `pipelines/ocr.py`;
+5. Chuyển ba hàm `deskew`, `estimate_char_height`, `resize_for_ocr` và `pipeline`
+   từ `pre_processing.py` sang `pipelines/ocr.py`, rồi xoá `pre_processing.py`;
    đổi tên `ocr.py` thành `benchmark_ocr.py`.
 6. Thu thập ảnh kiểm thử, đo lại CER, đưa ảnh từng bước vào báo cáo.
 

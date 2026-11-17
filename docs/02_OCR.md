@@ -45,11 +45,11 @@ to_grayscale → correct_lighting → denoise → threshold
 | 6 | `deskew` | `minAreaRect`, ngưỡng 5° | Xoay thẳng, sau đó phân ngưỡng lại để trả về ảnh hai mức |
 | 7 | `resize_for_ocr` | `MIN_CHAR_HEIGHT=18`, `TARGET=30` | Chỉ phóng to, không thu nhỏ |
 
-> **Vị trí mã nguồn (giai đoạn 5):** năm bước đầu dùng phép chung nên chuyển về
-> `core_ops`; `deskew`, `estimate_char_height` và `resize_for_ocr` đặc thù cho OCR
-> nên nằm trong `pipelines/ocr.py`. Bảng ánh xạ đầy đủ ở
-> [`00_TIEN_DO.md`](00_TIEN_DO.md) mục 3.5. Logic không thay đổi, nên các số đo
-> dưới đây giữ nguyên giá trị.
+> **Vị trí mã nguồn:** năm bước đầu dùng phép chung nên đã chuyển về `core_ops`;
+> `deskew`, `estimate_char_height` và `resize_for_ocr` đặc thù cho OCR nên vẫn nằm
+> trong `pre_processing.py`, sẽ sang `pipelines/ocr.py` khi tạo thư mục này. Bảng
+> ánh xạ đầy đủ ở [`00_TIEN_DO.md`](00_TIEN_DO.md) mục 3.5. Logic không thay đổi,
+> nên các số đo dưới đây giữ nguyên giá trị.
 
 ## 4. Ba lỗi đã gặp và cách khắc phục
 

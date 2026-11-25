@@ -43,7 +43,7 @@ to_grayscale → correct_lighting → denoise → threshold
 | 4 | `threshold` | adaptive Gaussian, `blockSize=21`, `C=10` | `blockSize` phải lẻ và lớn hơn bề rộng nét chữ; `C` bảo toàn dấu thanh mảnh |
 | 5 | `ensure_polarity` | đo trung bình bốn góc ảnh | Góc tối nghĩa là nền đen, khi đó áp dụng `bitwise_not` |
 | 6 | `deskew` | `minAreaRect`, ngưỡng 5° | Xoay thẳng, sau đó phân ngưỡng lại để trả về ảnh hai mức |
-| 7 | `resize_for_ocr` | `MIN_CHAR_HEIGHT=18`, `TARGET=30` | Chỉ phóng to, không thu nhỏ |
+| 7 | `resize_for_ocr` | `MIN_CHAR_HEIGHT=18`, `TARGET=30` | Chỉ phóng to lên `TARGET=30` khi chiều cao ký tự `< 18 px`; ảnh `≥ 18 px` giữ nguyên |
 
 > **Vị trí mã nguồn:** năm bước đầu dùng phép chung nên đã chuyển về `core_ops`;
 > `deskew`, `estimate_char_height` và `resize_for_ocr` đặc thù cho OCR nên vẫn nằm

@@ -41,12 +41,12 @@ Các giới hạn dưới đây là lựa chọn thiết kế, không phải l�
 ### 3.1 Cấu trúc thư mục
 
 ```
-OCR/
+OpenCV_Tool/
 ├── app.py                # giao diện Streamlit, 3 tab
 ├── core_ops.py           # phép OpenCV nguyên thuỷ, dùng chung
 ├── pre_processing.py     # tạm thời; được tách ở giai đoạn 5
 ├── ocr.py                # script đo CER; đổi tên thành benchmark_ocr.py
-├── pipelines/
+├── pipelines/            # (sẽ tạo từ giai đoạn 2)
 │   ├── scanner.py        # chuỗi bước kéo phẳng tài liệu
 │   ├── ocr.py            # chuỗi bước làm sạch + gọi Tesseract
 │   └── omr.py            # sinh phiếu + chấm điểm
@@ -102,7 +102,7 @@ nếu không tìm thấy khung.
 | `scanner.py` | `scan(img)` | Quy định thứ tự bước, tham số Canny/xấp xỉ, và xử lý trường hợp không tìm thấy khung |
 | `ocr.py` | `deskew(binary)` | Chỉ OCR cần; OMR áp dụng phép xoay sẽ sai hệ toạ độ |
 | `ocr.py` | `estimate_char_height(binary)` | Chỉ có ý nghĩa với ảnh chữ |
-| `ocr.py` | `resize_for_ocr(binary)` | Chỉ OCR cần; OMR phải giữ đúng `SHEET_W × SHEET_H` |
+| `ocr.py` | `resize_for_ocr(binary)` | Chỉ OCR cần; OMR phải giữ đúng kích thước chuẩn `FRAME_W × FRAME_H` |
 | `ocr.py` | `preprocess(img)` | Ghép bảy bước theo thứ tự đã kiểm nghiệm |
 | `ocr.py` | `read_text(img, lang, psm)` | Phụ thuộc Tesseract; `core_ops` không được biết tới thư viện này |
 | `omr.py` | `make_sheet()` | Vẽ phiếu theo hằng số hình học riêng của OMR |

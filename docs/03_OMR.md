@@ -21,16 +21,24 @@ thì sai lệch 1 px cũng đủ gây chấm sai.
 
 | Hằng số | Giá trị | Ý nghĩa |
 | --- | --- | --- |
-| `SHEET_W`, `SHEET_H` | 1000 × 1414 | Tỉ lệ A4, đủ độ phân giải hiển thị |
+| `SHEET_W`, `SHEET_H` | 1000 × 1414 | Kích thước ảnh phiếu gốc (tỉ lệ A4) |
 | `MARGIN` | 45 px | Khoảng cách từ khung đen tới mép ảnh |
+| `FRAME_W`, `FRAME_H` | 910 × 1324 | Kích thước nội khung (`SHEET_W − 2×MARGIN`, `SHEET_H − 2×MARGIN`), dùng làm kích thước đích khi `warp_document` |
 | `FRAME_THICK` | 5 px | Độ dày khung đen, dùng làm mỏ neo toạ độ |
-| `ROW_Y0` | 190 px | Tung độ tâm hàng câu 1 |
+| `ROW_Y0` | 190 px | Tung độ tâm hàng câu 1 trên phiếu gốc (`y_frame = ROW_Y0 − MARGIN = 145`) |
 | `ROW_DY` | 100 px | Khoảng cách giữa hai hàng liên tiếp |
 | `BUBBLE_R` | 16 px | Bán kính ô tròn |
-| `COL_X` | `[470, 600, 730, 860]` | Hoành độ tâm bốn ô A, B, C, D |
+| `COL_X` | `[470, 600, 730, 860]` | Hoành độ tâm bốn ô A, B, C, D trên phiếu gốc (`x_frame = x − MARGIN`) |
 | `ROI_HALF` | `BUBBLE_R × 0.6` ≈ 10 px | Nửa cạnh vùng đếm pixel |
 
-Hàng thứ *i* (`i = 0..9`) có tâm tại `y = ROW_Y0 + i × ROW_DY`.
+Hàng thứ *i* (`i = 0..9`) có tâm trên phiếu gốc tại `y = ROW_Y0 + i × ROW_DY`.
+
+> **Lưu ý hệ toạ độ sau khi kéo phẳng:** `find_document()` dò được đường bao ngoài
+> của **khung đen** chứ không phải mép ảnh trắng `1000 × 1414`. Vì vậy bước
+> `warp_document()` phải đưa về đúng kích thước khung là `FRAME_W × FRAME_H`
+> (`910 × 1324`), và khi cắt ROI cần trừ đi `MARGIN` (`x_frame = x − MARGIN`,
+> `y_frame = y − MARGIN`). Nếu warp khung đen về `1000 × 1414`, toàn bộ toạ độ ô
+> sẽ bị lệch do mất lề `45 px` và bị kéo giãn theo hai trục.
 
 ### 2.1 Vùng đếm nhỏ hơn ô tròn
 
@@ -61,13 +69,13 @@ và tải lên ứng dụng.
 | --- | --- | --- |
 | 1 | Bytes → ảnh | `cv2.imdecode(np.frombuffer(...), IMREAD_COLOR)` |
 | 2 | Dò khung | `core_ops.find_document()` (Canny → contour → 4 đỉnh) |
-| 3 | Kéo phẳng | `core_ops.warp_document()` về đúng `SHEET_W × SHEET_H` |
+| 3 | Kéo phẳng | `core_ops.warp_document()` về đúng `FRAME_W × FRAME_H` (`910 × 1324`) |
 | 4 | Nhị phân đảo | `threshold(..., THRESH_BINARY_INV + THRESH_OTSU)` để ô đã tô thành trắng |
-| 5 | Cắt vùng | `img[y−ROI_HALF : y+ROI_HALF, x−ROI_HALF : x+ROI_HALF]` |
+| 5 | Cắt vùng | Quy đổi `(x_frame, y_frame) = (x − MARGIN, y − MARGIN)` rồi cắt `img[y_frame−ROI_HALF : y_frame+ROI_HALF, x_frame−ROI_HALF : x_frame+ROI_HALF]` |
 | 6 | Đếm | `cv2.countNonZero(roi) / roi.size` → `fill_ratio` |
 | 7 | Phân loại | Theo bảng 4.1 |
 | 8 | Đối chiếu | So với chuỗi đáp án nhập trên giao diện |
-| 9 | Hiển thị | Vòng xanh: đúng; đỏ: sai; cam: tô nhiều ô |
+| 9 | Hiển thị | Vòng xanh: đúng; đỏ: sai; cam: tô nhiều ô; tuỳ chọn bật lớp debug vẽ khung ROI và `fill_ratio` |
 
 ### 4.1 Ngưỡng phân loại một câu
 

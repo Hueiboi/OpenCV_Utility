@@ -79,3 +79,6 @@ phép xác định lỗi nằm ở bước dò cạnh hay bước biến đổi 
   lại mà không phụ thuộc vào module Scanner.
 - Không sử dụng `cv2.imshow` hoặc `cv2.waitKey`: ứng dụng chạy trên web, không có
   cửa sổ hiển thị.
+- Giao diện nên hỗ trợ chỉnh ngưỡng `Canny` trên sidebar (mặc định `75 / 200`) và
+  hiển thị ảnh trung gian (`Canny`, khung 4 đỉnh phát hiện được) để kiểm tra lỗi
+  dò cạnh và phục vụ trình bày đồ án.

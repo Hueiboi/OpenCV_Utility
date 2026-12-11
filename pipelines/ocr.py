@@ -1,20 +1,18 @@
 """
-pre_processing.py - Chuỗi 7 bước tiền xử lý ảnh cho Tesseract OCR.
+pipelines/ocr.py - Chuỗi 7 bước tiền xử lý ảnh và đọc chữ bằng Tesseract OCR.
 
 Biến ảnh bất kỳ (chụp điện thoại, nền màu, hơi nghiêng, chữ nhỏ) thành ảnh đúng
-chuẩn Tesseract: nền trắng - chữ đen, dòng thẳng, cỡ chữ vừa.
+chuẩn Tesseract: nền trắng - chữ đen, dòng thẳng, cỡ chữ vừa:
 
     to_gray -> clahe -> median_denoise -> binarize_adaptive -> ensure_white_background
     -> deskew -> resize_for_ocr
 
-Năm bước đầu là phép chung nên nằm trong core_ops.py. Ba bước sau là đặc thù OCR:
-OMR mà xoay hay đổi kích thước thì toạ độ 40 ô tròn bị dịch và chấm sai.
+Năm bước đầu dùng các phép xử lý chung trong core_ops.py. Ba bước sau đặc thù cho OCR
+(OMR không dùng vì xoay hay đổi kích thước sẽ làm lệch toạ độ ô tròn).
 """
 
-import os
-from pathlib import Path
-
 import cv2
+import pytesseract
 
 from core_ops import (
     binarize_adaptive,
@@ -90,17 +88,19 @@ def resize_for_ocr(binary_img, target=TARGET_CHAR_HEIGHT):
                       interpolation=cv2.INTER_NEAREST)
 
 
-def pipeline(image_path, save_steps_dir=None):
-    """Chạy 7 bước, trả về (ảnh gốc, ảnh đã xử lý); (None, None) nếu không đọc được ảnh.
+def preprocess_with_steps(img):
+    """Chạy chuỗi 7 bước tiền xử lý trên ảnh BGR và trả về ảnh từng bước.
 
-    save_steps_dir có giá trị thì lưu ảnh từng bước vào đó để đưa vào báo cáo.
+    Args:
+        img: Ảnh đầu vào dạng numpy.ndarray (hệ màu BGR).
+
+    Returns:
+        Dict gồm các khóa: "original", "denoised", "binary", "deskewed", "final".
     """
-    img = cv2.imread(str(image_path))
     if img is None:
-        print(f"[Loi] Khong doc duoc anh: {image_path}")
-        return None, None
+        raise ValueError("Ảnh đầu vào không hợp lệ (None).")
 
-    # Giữ riêng biến từng bước để xuất ảnh trung gian, không ghi đè lên bước trước.
+    # Giữ riêng biến từng bước để giao diện có thể hiển thị các bước trung gian.
     gray = to_gray(img)
     lit = clahe(gray)
     denoised = median_denoise(lit)
@@ -108,20 +108,37 @@ def pipeline(image_path, save_steps_dir=None):
     straightened = deskew(binary)
     final = resize_for_ocr(straightened)
 
-    if save_steps_dir:
-        os.makedirs(save_steps_dir, exist_ok=True)
-        stem = Path(str(image_path)).stem
-        for name, step_img in [
-            ("1_original", img),
-            ("2_grayscale_lit_denoised", denoised),
-            ("3_binary", binary),
-            ("4_deskew", straightened),
-            ("5_resized", final),
-        ]:
-            cv2.imwrite(str(Path(save_steps_dir) / f"{stem}_{name}.png"), step_img)
-
-    return img, final
+    return {
+        "original": img,
+        "denoised": denoised,
+        "binary": binary,
+        "deskewed": straightened,
+        "final": final,
+    }
 
 
-# Tên gọi thân thiện hơn cho app.py dùng, tránh phải sửa logic giao diện.
-pipeline_preprocessing = pipeline
+def preprocess(img):
+    """Chạy chuỗi 7 bước tiền xử lý trên ảnh BGR và trả về ảnh cuối sẵn sàng cho OCR.
+
+    Args:
+        img: Ảnh đầu vào dạng numpy.ndarray (hệ màu BGR).
+
+    Returns:
+        Ảnh nhị phân nền trắng chữ đen dạng numpy.ndarray.
+    """
+    return preprocess_with_steps(img)["final"]
+
+
+def read_text(binary_img, lang="vie", psm=11):
+    """Chạy Tesseract OCR trên ảnh (numpy.ndarray) và trả về chuỗi văn bản đọc được.
+
+    Args:
+        binary_img: Ảnh đầu vào dạng numpy.ndarray (thường là ảnh nhị phân sau tiền xử lý).
+        lang: Mã ngôn ngữ Tesseract (mặc định "vie").
+        psm: Chế độ phân đoạn trang của Tesseract (mặc định 11 - chữ rời rạc).
+
+    Returns:
+        Chuỗi văn bản trích xuất được từ ảnh.
+    """
+    config = f"--oem 3 --psm {psm} -l {lang} --dpi 300"
+    return pytesseract.image_to_string(binary_img, config=config)

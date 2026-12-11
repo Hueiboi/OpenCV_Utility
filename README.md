@@ -34,9 +34,9 @@ Toàn bộ xử lý diễn ra trong bộ nhớ, không có backend riêng, khôn
 
 | # | Module | Đầu vào | Đầu ra | Trạng thái |
 | --- | --- | --- | --- | --- |
-| 1 | Scan tài liệu | Ảnh chụp tờ giấy bị nghiêng | Ảnh đã kéo phẳng, tuỳ chọn bản đen/trắng | Đang triển khai |
+| 1 | Scan tài liệu | Ảnh chụp tờ giấy bị nghiêng | Ảnh đã kéo phẳng, tuỳ chọn bản đen/trắng | Hoạt động |
 | 2 | Smart OCR | Ảnh tài liệu | Văn bản + `.txt` / `.docx` / `.csv` | Hoạt động |
-| 3 | Chấm trắc nghiệm | Ảnh phiếu đã tô + chuỗi đáp án | Điểm, bảng đúng/sai, ảnh khoanh đáp án | Đang triển khai |
+| 3 | Chấm trắc nghiệm | Ảnh phiếu đã tô + chuỗi đáp án | Điểm, bảng đúng/sai, ảnh khoanh đáp án | Hoạt động |
 
 ## Kiến trúc
 
@@ -155,12 +155,11 @@ nghĩa thống kê khi chạy trên bộ ảnh đa dạng hơn — xem
 ## Cấu trúc thư mục
 
 ```
-OCR/
-├── app.py                # giao diện Streamlit
+OpenCV_Tool/
+├── app.py                # giao diện Streamlit 3 tab
 ├── core_ops.py           # phép OpenCV dùng chung cho cả ba module
-├── pre_processing.py     # tiền xử lý cho OCR (sẽ tách vào core_ops + pipelines/ocr.py)
-├── ocr.py                # script đo CER phục vụ đánh giá
 ├── pipelines/
+│   ├── __init__.py
 │   ├── scanner.py        # chuỗi bước kéo phẳng tài liệu
 │   ├── ocr.py            # chuỗi bước làm sạch + gọi Tesseract
 │   └── omr.py            # sinh phiếu + chấm điểm

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guide 80/20 — OpenCV Document Utility (NMXLA)</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #18181b;
+      --surface-2: #27272a;
+      --border: #3f3f46;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #ef4444;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #18181b 0%, #1f1215 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      margin-bottom: 28px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--accent);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    h2 {
+      margin: 34px 0 14px;
+      font-size: 20px;
+      border-left: 4px solid var(--accent);
+      padding-left: 12px;
+    }
+    h3 { margin: 0 0 8px; font-size: 16px; color: #fff; }
+    p { margin: 0 0 10px; color: var(--muted); }
+    code {
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 13px;
+      background: var(--surface-2);
+      color: #fca5a5;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    pre {
+      background: #111114;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-size: 13px;
+      color: #e4e4e7;
+      margin: 6px 0 0;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .node {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .arrow { color: var(--muted); font-weight: 700; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      color: #fff;
+      font-weight: 600;
+    }
+    tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .done { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .todo { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .warn {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-top: 12px;
+    }
+    .qa-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 10px;
+    }
+    .qa-q { color: #fff; font-weight: 600; margin-bottom: 4px; }
+    .qa-a { color: var(--muted); margin: 0; font-size: 14px; }
+    ul, ol { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+    li { margin-bottom: 6px; }
+    strong { color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <span class="badge">Guide 80/20 · Đọc trong 5–10 phút</span>
+      <h1>All-in-One Document Utility (NMXLA)</h1>
+      <p>
+        Tài liệu tổng hợp <strong>20% kiến thức cốt lõi</strong> giúp thành viên mới nắm trọn luồng chạy,
+        tự tin demo 3 phút và trả lời 80% câu hỏi vấn đáp môn Nhập môn Xử lý Ảnh.
+      </p>
+    </div>
+
+    <!-- PHẦN 1 -->
+    <h2>1. Bức tranh Toàn cảnh &amp; Luồng dữ liệu</h2>
+    <div class="card">
+      <p>
+        <strong>Bài toán &amp; Giải pháp:</strong> Nhận ảnh tài liệu từ trình duyệt (<code>bytes</code>)
+        &rarr; giải mã thành <code>numpy.ndarray</code> trên RAM, xử lý qua 3 pipeline OpenCV/Tesseract độc lập
+        &rarr; xuất ảnh kéo phẳng (<code>.png</code>), văn bản (<code>.txt/.docx/.csv</code>) hoặc kết quả chấm trắc nghiệm (<code>0–10</code> điểm).
+      </p>
+      <div class="flow">
+        <span class="node"><code>app.py</code><br><small style="color:#a1a1aa">Tầng UI (Streamlit 3 tab)</small></span>
+        <span class="arrow">&harr;</span>
+        <span class="node"><code>pipelines/*.py</code><br><small style="color:#a1a1aa">Tầng nghiệp vụ (Scanner, OCR, OMR)</small></span>
+        <span class="arrow">&harr;</span>
+        <span class="node"><code>core_ops.py</code><br><small style="color:#a1a1aa">Tầng lõi (12 phép OpenCV thuần)</small></span>
+      </div>
+      <div class="warn">
+        <strong>Nguyên tắc bất di bất dịch của repo:</strong>
+        <ul>
+          <li><strong>Xử lý 100% trên RAM:</strong> Không ghi file tạm ra ổ cứng (dùng <code>bytes_to_image</code> và <code>image_to_png_bytes</code>).</li>
+          <li><strong>Không gộp chung tiền xử lý:</strong> Scanner cần <em>cạnh</em> (chưa nhị phân); OCR cần <em>nền trắng chữ đen</em>; OMR cần <em>hệ toạ độ tuyệt đối</em> (cấm <code>deskew</code>/<code>resize</code> tự do vì sẽ lệch ô tròn).</li>
+          <li><strong><code>core_ops.py</code> tách biệt hoàn toàn:</strong> Không import <code>streamlit</code> hay <code>pytesseract</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- PHẦN 2 -->
+    <h2>2. Bản đồ 20% File &amp; Hàm Cốt lõi</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 22%;">File</th>
+          <th style="width: 28%;">Hàm / Logic trọng tâm</th>
+          <th style="width: 20%;">Vào &rarr; Ra</th>
+          <th>Vai trò quyết định</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>core_ops.py</code></td>
+          <td><code>bytes_to_image()</code>, <code>image_to_png_bytes()</code></td>
+          <td><code>bytes</code> &harr; <code>ndarray</code></td>
+          <td>Cầu nối RAM giữa Streamlit và OpenCV, tránh mất nét như JPEG.</td>
+        </tr>
+        <tr>
+          <td><code>core_ops.py</code></td>
+          <td><code>find_document()</code>, <code>order_points()</code>, <code>warp_document()</code></td>
+          <td><code>BGR</code> &rarr; <code>4×2</code> &rarr; <code>BGR</code></td>
+          <td>Dò 4 góc bằng Canny + đa giác lồi &ge; 20% ảnh, sắp góc và kéo phẳng phối cảnh.</td>
+        </tr>
+        <tr>
+          <td><code>core_ops.py</code></td>
+          <td><code>to_gray()</code>, <code>clahe()</code>, <code>median_denoise()</code>, <code>binarize_adaptive()</code>, <code>binarize_otsu_inv()</code>, <code>ensure_white_background()</code></td>
+          <td><code>BGR/Gray</code> &rarr; <code>Binary</code></td>
+          <td>Bộ phép làm sạch ánh sáng, lọc nhiễu hạt và phân ngưỡng dùng chung.</td>
+        </tr>
+        <tr>
+          <td><code>pipelines/scanner.py</code></td>
+          <td><code>scan(img, canny, block, c)</code></td>
+          <td><code>BGR</code> &rarr; <code>(warped, binary, found)</code></td>
+          <td>Kéo phẳng giữ nguyên tỉ lệ thực (<code>size=None</code>) + tuỳ chọn bản đen/trắng.</td>
+        </tr>
+        <tr>
+          <td><code>pipelines/ocr.py</code></td>
+          <td><code>preprocess_with_steps(img)</code>, <code>read_text()</code></td>
+          <td><code>BGR</code> &rarr; <code>dict 5 ảnh</code> &rarr; <code>str</code></td>
+          <td>Chuỗi 7 bước (có <code>deskew</code>, <code>resize_for_ocr</code>) chuẩn hoá ảnh cho Tesseract.</td>
+        </tr>
+        <tr>
+          <td><code>pipelines/omr.py</code></td>
+          <td><code>make_sheet()</code>, <code>grade_sheet(img, key)</code></td>
+          <td><code>BGR + key</code> &rarr; <code>dict điểm + ảnh</code></td>
+          <td>Sinh phiếu <code>1000×1414</code>; warp về nội khung <code>910×1324</code>, đếm pixel ROI <code>20×20</code>.</td>
+        </tr>
+        <tr>
+          <td><code>app.py</code></td>
+          <td><code>run_ocr_cached()</code> + 3 tab UI</td>
+          <td>UI &harr; <code>pipelines/*</code></td>
+          <td>Điều phối 3 tab, lưu ảnh scan sang OCR qua <code>st.session_state</code>, xuất file.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- PHẦN 3 -->
+    <h2>3. Quy tắc ngầm &amp; "Cái bẫy" Kỹ thuật</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Đánh đổi thiết kế (Tại sao chọn A, bỏ B?)</h3>
+        <ul>
+          <li><strong><code>minAreaRect</code> thay cho Projection Profile (<code>deskew</code>):</strong> Sai số kém hơn ~0.2&deg; nhưng code chỉ 15 dòng thay vì 70 dòng, dễ giải thích và chạy rất nhanh.</li>
+          <li><strong>Chỉ phóng khi chữ <code>&lt; 18 px</code> (<code>resize_for_ocr</code>):</strong> Ép mọi ảnh về <code>30 px</code> làm ảnh vốn rõ (40 px) bị nhoè dấu tiếng Việt (<code>Tử</code> thành <code>Tủ</code>).</li>
+          <li><strong><code>Adaptive</code> cho OCR vs <code>Otsu</code> cho OMR:</strong> OCR chụp điện thoại sáng tối không đều cần ngưỡng cục bộ; OMR trên phiếu phẳng phân bố 2 đỉnh rõ nên Otsu nhanh và sạch.</li>
+          <li><strong><code>CLAHE</code> thay cho <code>equalizeHist</code>:</strong> Cân bằng toàn cục dễ cháy sáng vùng nền trắng khi có bóng tay che; CLAHE chia lưới <code>8×8</code> xử lý cục bộ.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Các "bẫy" kỹ thuật đã chặn đứng trong code</h3>
+        <ul>
+          <li><strong>Lệch hệ toạ độ OMR:</strong> <code>find_document</code> bắt khung đen (<code>910×1324</code>) chứ không phải mép giấy (<code>1000×1414</code>) &rarr; warp về <code>FRAME_W × FRAME_H</code> và trừ <code>MARGIN = 45</code> khi cắt ROI.</li>
+          <li><strong>Viền ô tròn làm sai tỉ lệ tô:</strong> Đếm trên hình vuông <code>ROI_HALF = 10 px</code> lọt lòng ô tròn (<code>R = 16 px</code>) nên ô trống có <code>fill_ratio &approx; 0.0</code>.</li>
+          <li><strong>Đảo kênh màu Streamlit:</strong> Ảnh OpenCV là <code>BGR</code> &rarr; bắt buộc truyền <code>channels="BGR"</code> cho ảnh màu, bỏ với ảnh 2D xám/nhị phân.</li>
+          <li><strong>Cache &amp; Trùng lịch sử Streamlit:</strong> Khoá cache <code>run_ocr_cached</code> truyền đủ <code>(bytes, cmd, psm, lang)</code>; kiểm tra trùng lịch sử theo <code>item["Tệp"]</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- PHẦN 4 -->
+    <h2>4. Kịch bản Demo 3 phút (End-to-End Walkthrough)</h2>
+    <div class="card">
+      <ol>
+        <li><strong>Phút 1 — Tab 1 (Scan tài liệu):</strong> Tải ảnh tờ giấy/hoá đơn chụp nghiêng trên nền tối &rarr; kéo nhẹ thanh <code>Canny</code> nếu cần &rarr; chỉ ảnh gốc vs ảnh đã kéo phẳng + bản đen/trắng &rarr; bấm <strong>"Chuyển ảnh đã scan sang Smart OCR"</strong>.</li>
+        <li><strong>Phút 2 — Tab 2 (Smart OCR):</strong> Chọn nguồn <em>"Ảnh đã scan từ Tab 1"</em> &rarr; mở expander <em>"Xem các bước tiền xử lý trung gian"</em> giải thích từng bước &rarr; chỉ văn bản tiếng Việt đọc được, sửa nhẹ trực tiếp và bấm tải <code>.docx</code> / <code>.csv</code>.</li>
+        <li><strong>Phút 3 — Tab 3 (Chấm trắc nghiệm OMR):</strong> Tải phiếu mẫu (hoặc dùng ảnh phiếu đã tô sẵn có đủ câu đúng, sai, tô 2 ô) &rarr; nhập chuỗi 10 đáp án <code>ABCDABCDAB</code> &rarr; bật checkbox <strong>"Hiện khung ROI (debug)"</strong> để chứng minh ô vuông đếm nằm chính giữa ô tròn &rarr; chỉ điểm số và vòng xanh/đỏ/cam.</li>
+      </ol>
+    </div>
+
+    <!-- PHẦN 5 -->
+    <h2>5. Top Câu hỏi Vấn đáp &amp; Điểm yếu / Hướng mở rộng</h2>
+    <div class="qa-item">
+      <div class="qa-q">Q1: Tại sao phải <code>GaussianBlur</code> trước <code>Canny</code>, và dùng <code>medianBlur</code> cho OCR?</div>
+      <p class="qa-a"><code>GaussianBlur</code> xoá chi tiết vụn (vân gỗ, hạt bụi) để Canny không bắt cạnh giả; còn <code>medianBlur</code> là lọc phi tuyến, khử nhiễu muối tiêu tốt mà vẫn giữ cạnh chữ sắc nét (không làm mờ nét dấu như Gaussian).</p>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q">Q2: Nếu không có hàm <code>order_points()</code> thì <code>warpPerspective</code> bị gì?</div>
+      <p class="qa-a"><code>findContours</code> trả 4 đỉnh theo thứ tự bất kỳ; nếu không sắp đúng <code>[trên-trái, trên-phải, dưới-phải, dưới-trái]</code> bằng tổng <code>x+y</code> và hiệu <code>y-x</code>, ảnh đầu ra sẽ bị xoay ngược hoặc xoắn chéo.</p>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q">Q3: Tại sao ảnh nền đen chữ trắng khiến Tesseract đọc ra chuỗi rác?</div>
+      <p class="qa-a">Tesseract được huấn luyện cho nền trắng (255) chữ đen (0). Nếu nền tối, nó hiểu nhầm phần nền là chữ nên sinh rác &rarr; hàm <code>ensure_white_background()</code> đo trung bình 4 góc ảnh để tự <code>bitwise_not</code> khi cần.</p>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q">Q4: Chuyện gì xảy ra nếu tờ giấy chạm mép ảnh hoặc trùng màu mặt bàn?</div>
+      <p class="qa-a"><code>find_document()</code> không khép đủ đa giác lồi 4 đỉnh &rarr; trả về <code>None</code>. Pipeline không crash mà trả <code>found=False</code> kèm cảnh báo trên giao diện để người dùng chụp lùi ra hoặc đổi nền tương phản.</p>
+    </div>
+    <div class="qa-item">
+      <div class="qa-q">Q5: Điểm yếu hiện tại của bản MVP là gì và hướng mở rộng thực tế?</div>
+      <p class="qa-a">
+        <strong>(1) OMR</strong> hiện cố định 10 câu sạch và chưa hiệu chỉnh bóng đổ mạnh; mở rộng 40–50 câu bằng cách chia 2–3 cột và thêm các ô vuông neo (anchor markers) dọc từng cột để chống cong giấy.<br>
+        <strong>(2) OCR</strong> không đọc được chữ viết tay và chưa tách bảng biểu nhiều cột; hướng mở rộng là tích hợp model nhận dạng chữ viết tay/VietOCR hoặc phát hiện vùng bảng trước khi cắt dòng.
+      </p>
+    </div>
+
+    <!-- PHẦN 6 -->
+    <h2>6. Lệnh chạy &amp; Kiểm tra nhanh</h2>
+    <div class="grid-3">
+      <div class="card">
+        <h3>Chạy ứng dụng</h3>
+        <pre>python -m streamlit run app.py</pre>
+      </div>
+      <div class="card">
+        <h3>Kiểm tra cú pháp</h3>
+        <pre>python -m py_compile app.py core_ops.py pipelines/scanner.py pipelines/ocr.py pipelines/omr.py</pre>
+      </div>
+      <div class="card">
+        <h3>Checklist trước giờ Demo</h3>
+        <ul>
+          <li>Đúng conda env (<code>xulyanh</code>) + chạy qua <code>python -m</code>.</li>
+          <li>Tesseract đã cài kèm gói ngôn ngữ <code>vie</code>.</li>
+          <li>Chuẩn bị sẵn 3 ảnh test sạch (giấy nghiêng, ảnh chữ, phiếu OMR đã tô).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- PHẦN 7 -->
+    <h2>7. Checklist bàn giao cho bạn Collab (Phần cần làm thêm)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">Hạng mục</th>
+          <th style="width: 14%;">Trạng thái</th>
+          <th>Vị trí cần bổ sung</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Nối Scanner &rarr; OCR</strong></td>
+          <td><span class="tag done">Đã có</span></td>
+          <td><code>app.py</code> đã có nút chuyển qua <code>st.session_state["scanned_ocr_bytes"]</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>2. Pipeline X-Ray</strong></td>
+          <td><span class="tag todo">Thiếu 2 tab</span></td>
+          <td>Tab 2 đã có. Cần thêm expander xem bước <code>Canny</code>/4 góc ở Tab 1 (<code>scanner.py</code>) và ảnh <code>Otsu</code> ở Tab 3 (<code>omr.py</code>).</td>
+        </tr>
+        <tr>
+          <td><strong>3. Nút xoay 90&deg; / 180&deg;</strong></td>
+          <td><span class="tag todo">Chưa có</span></td>
+          <td>Thêm nút xoay dùng <code>cv2.rotate()</code> trước khi chạy OCR ở Tab 2.</td>
+        </tr>
+        <tr>
+          <td><strong>4. Preset cấu hình Sidebar</strong></td>
+          <td><span class="tag todo">Chưa có</span></td>
+          <td>Thêm <code>st.selectbox</code> gán nhanh <code>clipLimit</code>, <code>blockSize</code>, <code>C</code> cho <code>preprocess_with_steps()</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>5. Kho ảnh mẫu <code>samples/</code></strong></td>
+          <td><span class="tag todo">Chưa có</span></td>
+          <td>Tạo <code>samples/</code> chứa 3 ảnh test chuẩn + nút chọn nhanh ở 3 tab.</td>
+        </tr>
+        <tr>
+          <td><strong>6. Xuất trọn vẹn đầu ra</strong></td>
+          <td><span class="tag todo">Thiếu CSV OMR</span></td>
+          <td>Scanner (.png) &amp; OCR (.txt/.docx/.csv) đã đủ. Thêm nút tải <code>.csv</code> bảng điểm ở Tab 3.</td>
+        </tr>
+        <tr>
+          <td><strong>7. Thời gian xử lý (ms)</strong></td>
+          <td><span class="tag todo">Thiếu 2 tab</span></td>
+          <td>Tab 2 đã đo. Bổ sung <code>time.perf_counter()</code> cho <code>scan()</code> ở Tab 1 và <code>grade_sheet()</code> ở Tab 3.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

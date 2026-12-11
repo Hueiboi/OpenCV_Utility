@@ -44,9 +44,8 @@ Các giới hạn dưới đây là lựa chọn thiết kế, không phải l�
 OpenCV_Tool/
 ├── app.py                # giao diện Streamlit, 3 tab
 ├── core_ops.py           # phép OpenCV nguyên thuỷ, dùng chung
-├── pre_processing.py     # tạm thời; được tách ở giai đoạn 5
-├── ocr.py                # script đo CER; đổi tên thành benchmark_ocr.py
-├── pipelines/            # (sẽ tạo từ giai đoạn 2)
+├── pipelines/
+│   ├── __init__.py
 │   ├── scanner.py        # chuỗi bước kéo phẳng tài liệu
 │   ├── ocr.py            # chuỗi bước làm sạch + gọi Tesseract
 │   └── omr.py            # sinh phiếu + chấm điểm
@@ -99,51 +98,26 @@ nếu không tìm thấy khung.
 
 | Tệp | Hàm | Lý do không đưa lên `core_ops` |
 | --- | --- | --- |
-| `scanner.py` | `scan(img)` | Quy định thứ tự bước, tham số Canny/xấp xỉ, và xử lý trường hợp không tìm thấy khung |
-| `ocr.py` | `deskew(binary)` | Chỉ OCR cần; OMR áp dụng phép xoay sẽ sai hệ toạ độ |
-| `ocr.py` | `estimate_char_height(binary)` | Chỉ có ý nghĩa với ảnh chữ |
-| `ocr.py` | `resize_for_ocr(binary)` | Chỉ OCR cần; OMR phải giữ đúng kích thước chuẩn `FRAME_W × FRAME_H` |
-| `ocr.py` | `preprocess(img)` | Ghép bảy bước theo thứ tự đã kiểm nghiệm |
-| `ocr.py` | `read_text(img, lang, psm)` | Phụ thuộc Tesseract; `core_ops` không được biết tới thư viện này |
-| `omr.py` | `make_sheet()` | Vẽ phiếu theo hằng số hình học riêng của OMR |
-| `omr.py` | `grade_sheet(img, key)` | Logic chấm điểm và ngưỡng tỉ lệ tô |
-
-### 3.5 Trạng thái chuyển đổi của `pre_processing.py`
-
-Năm bước đầu của chuỗi đã nằm trong `core_ops.py`. `pre_processing.py` hiện chỉ còn
-ba hàm đặc thù OCR và hàm `pipeline` ghép bảy bước gọi lại các phép dùng chung.
-
-Việc tách được kiểm chứng bằng `ocr.py`: CER và năm ảnh từng bước trong `output/`
-giữ nguyên từng byte so với trước khi tách, tức là logic không thay đổi.
-
-| Hàm trước khi tách | Hiện nằm ở |
-| --- | --- |
-| `to_grayscale` | `core_ops.to_gray` |
-| `correct_lighting` | `core_ops.clahe` |
-| `denoise` | `core_ops.median_denoise` |
-| `threshold` | `core_ops.binarize_adaptive` |
-| `ensure_polarity` | `core_ops.ensure_white_background` |
-| `deskew` | `pre_processing` — chuyển sang `pipelines/ocr.py` khi tạo thư mục này |
-| `estimate_char_height` | `pre_processing` — như trên |
-| `resize_for_ocr` | `pre_processing` — như trên |
-| `pipeline` | `pre_processing` — như trên |
-
-Tệp `ocr.py` ở thư mục gốc là script đo CER phục vụ đánh giá, không thuộc ứng
-dụng. Khi có `pipelines/ocr.py`, tệp được đổi tên thành `benchmark_ocr.py` để tránh
-trùng tên.
+| `pipelines/scanner.py` | `scan(img, ...)` | Quy định thứ tự bước, tham số Canny/xấp xỉ, và xử lý trường hợp không tìm thấy khung |
+| `pipelines/ocr.py` | `deskew(binary_img, max_angle=5.0)` | Chỉ OCR cần; OMR áp dụng phép xoay sẽ sai hệ toạ độ |
+| `pipelines/ocr.py` | `estimate_char_height(binary_img)` | Chỉ có ý nghĩa với ảnh chữ |
+| `pipelines/ocr.py` | `resize_for_ocr(binary_img, target=TARGET_CHAR_HEIGHT)` | Chỉ OCR cần; OMR phải giữ đúng kích thước chuẩn `FRAME_W × FRAME_H` |
+| `pipelines/ocr.py` | `preprocess_with_steps(img)` | Ghép bảy bước trên bộ nhớ và trả dict 5 ảnh (`original`, `denoised`, `binary`, `deskewed`, `final`) |
+| `pipelines/ocr.py` | `preprocess(img)` | Gọi `preprocess_with_steps(img)` và trả ảnh `final` |
+| `pipelines/ocr.py` | `read_text(binary_img, lang="vie", psm=11)` | Phụ thuộc Tesseract; `core_ops` không được biết tới thư viện này |
+| `pipelines/omr.py` | `make_sheet()` | Vẽ phiếu theo hằng số hình học riêng của OMR |
+| `pipelines/omr.py` | `grade_sheet(img, key, ...)` | Logic chấm điểm và ngưỡng tỉ lệ tô |
 
 ## 4. Trạng thái triển khai
 
 | Hạng mục | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| OCR: bảy bước tiền xử lý | Hoàn thành | đã đo CER |
-| OCR: giao diện | Hoàn thành | một vùng tải ảnh, ba tab con |
+| `core_ops.py` | Hoàn thành | 12 hàm dùng chung (I/O, xử lý cơ bản, hình học) |
+| `pipelines/scanner.py` | Hoàn thành | Kéo phẳng tài liệu + tuỳ chọn bản nhị phân |
+| `pipelines/omr.py` | Hoàn thành | Sinh phiếu mẫu và chấm điểm 10 câu |
+| `pipelines/ocr.py` | Hoàn thành | Đã chuyển từ `pre_processing.py` (`preprocess`, `preprocess_with_steps`, `read_text`, `deskew`, `estimate_char_height`, `resize_for_ocr`) |
+| `app.py` (3 tab) | Hoàn thành | Scan tài liệu (có nút chuyển sang Smart OCR), Smart OCR, Chấm trắc nghiệm (OMR) |
 | Tài liệu kỹ thuật | Hoàn thành | bốn tệp trong `docs/` |
-| `core_ops.py` | Hoàn thành | 12 hàm, ba nhóm I/O — ánh sáng — hình học |
-| `pre_processing.py` | Hoàn thành | chỉ còn ba hàm đặc thù OCR và `pipeline`; CER không đổi sau khi tách |
-| Scanner | Chưa bắt đầu | giai đoạn 2 |
-| OMR | Chưa bắt đầu | giai đoạn 3 |
-| Dựng lại `app.py` thành ba tab lớn | Chưa bắt đầu | sau khi đủ ba pipeline |
 | Bộ ảnh kiểm thử và bảng CER trung bình | Chưa bắt đầu | phục vụ báo cáo |
 
 ## 5. Nhật ký quyết định thiết kế
@@ -152,7 +126,7 @@ trùng tên.
 | --- | --- | --- |
 | 1 | Phiếu OMR do công cụ tự sinh, tô bằng phần mềm đồ hoạ | Giữ phạm vi ở mức một đồ án môn học; loại bỏ sai số từ ảnh chụp thực tế |
 | 2 | Đáp án nhập dưới dạng một chuỗi 10 ký tự (`ABCDABCDAB`) | Ít mã nguồn nhất, không cần tệp cấu hình |
-| 3 | Không viết lại `pre_processing.py` | Đang hoạt động đúng và đã có số đo |
+| 3 | Giữ nguyên logic tiền xử lý khi chuyển sang `pipelines/ocr.py` | Chuỗi 7 bước đã kiểm chứng ổn định và có số đo CER |
 | 4 | Mỗi pipeline một tệp tài liệu, khoảng một trang | Tài liệu phục vụ tra cứu, không thay thế báo cáo |
 | 5 | Thứ tự triển khai: core → scanner → OMR → OCR | OCR đã ổn định; sửa nó trước khi có module mới chỉ tạo rủi ro |
 | 6 | Chia sẻ phép trong `core_ops`, không chia sẻ chuỗi pipeline | Ba module có đầu ra khác nhau; `deskew`/`resize` phá hệ toạ độ của OMR |
@@ -161,18 +135,24 @@ trùng tên.
 ## 6. Lộ trình
 
 1. ~~`core_ops.py` — chỉ chứa phép nguyên thuỷ.~~ Đã xong.
-2. `pipelines/scanner.py` — ghép `find_document` và `warp_document`; kiểm thử với
-   ba ảnh: thẳng, nghiêng nhẹ, nghiêng mạnh.
-3. `pipelines/omr.py` — dùng lại `find_document` và `warp_document` từ `core_ops`,
-   không import từ Scanner.
-4. Dựng lại `app.py` thành ba tab, nối các pipeline, bổ sung nút chuyển ảnh đã scan
-   sang tab OCR.
-5. Chuyển ba hàm `deskew`, `estimate_char_height`, `resize_for_ocr` và `pipeline`
-   từ `pre_processing.py` sang `pipelines/ocr.py`, rồi xoá `pre_processing.py`;
-   đổi tên `ocr.py` thành `benchmark_ocr.py`.
+2. ~~`pipelines/scanner.py` — ghép `find_document` và `warp_document`; kéo phẳng và tuỳ chọn nhị phân.~~ Đã xong.
+3. ~~`pipelines/omr.py` — dùng lại `find_document` và `warp_document` từ `core_ops`, không import từ Scanner.~~ Đã xong.
+4. ~~Dựng lại `app.py` thành ba tab, nối các pipeline, bổ sung nút chuyển ảnh đã scan sang tab OCR.~~ Đã xong.
+5. ~~Chuyển chuỗi OCR sang `pipelines/ocr.py` chạy hoàn toàn trong bộ nhớ và xoá `pre_processing.py`.~~ Đã xong.
 6. Thu thập ảnh kiểm thử, đo lại CER, đưa ảnh từng bước vào báo cáo.
 
-## 7. Cài đặt và chạy
+## 7. Nhật ký thay đổi
+
+| Thay đổi | Vì sao |
+| --- | --- |
+| Chuyển chuỗi OCR 7 bước sang `pipelines/ocr.py` (`preprocess`, `preprocess_with_steps`, `read_text`, `deskew`, `estimate_char_height`, `resize_for_ocr`) và xoá `pre_processing.py` | Hoàn tất cấu trúc `pipelines/`, dùng chung phép từ `core_ops.py` trên `numpy.ndarray` trong bộ nhớ. |
+| Dựng lại `app.py` thành 3 tab (Scan, Smart OCR, OMR) có nút chuyển ảnh scan sang OCR | Tích hợp đủ ba pipeline vào một giao diện, hỗ trợ OCR trực tiếp ảnh vừa kéo phẳng. |
+| Bỏ `tempfile`/`png_bytes()`, dùng `core_ops.bytes_to_image` và `image_to_png_bytes` | Xử lý hoàn toàn trong bộ nhớ, tránh ghi tệp tạm và lỗi thiếu hàm. |
+| Truyền đủ `(image_bytes, tesseract_cmd, psm, lang)` làm khoá `@st.cache_data` ở `run_ocr_cached` | Tránh trả nhầm kết quả cache cũ khi đổi `psm`, `lang` hoặc đường dẫn Tesseract. |
+| Kiểm tra trùng lịch sử OCR bằng `item["Tệp"] == ocr_name` | Sửa lỗi điều kiện cũ không khớp cấu trúc dict, tránh ghi lặp lịch sử. |
+| Chỉ đặt `channels="BGR"` cho ảnh màu 3 kênh, bỏ qua với ảnh 2D xám/nhị phân | Hiển thị đúng màu trên Streamlit và tránh lỗi lệch chiều ảnh. |
+
+## 8. Cài đặt và chạy
 
 ```powershell
 pip install -r requirements.txt
@@ -187,7 +167,7 @@ cài đặt mặc định trên Windows, thư mục `tesseract/` cạnh mã ngu�
 Trên Streamlit Community Cloud, tệp `packages.txt` khai báo `tesseract` và
 `tesseract-vie` để hệ thống cài đặt tự động.
 
-## 8. Danh mục tài liệu
+## 9. Danh mục tài liệu
 
 | Tệp | Nội dung |
 | --- | --- |

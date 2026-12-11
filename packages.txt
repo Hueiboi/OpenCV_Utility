@@ -4,5 +4,5 @@
 #
 # Nếu chạy local trên máy: bỏ qua file này, tự cài Tesseract từ
 # https://github.com/tesseract-ocr/tesseract và chọn bản có tiếng Việt.
-tesseract
-tesseract-vie
+tesseract-ocr
+tesseract-ocr-vie

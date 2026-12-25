@@ -10,6 +10,9 @@
 streamlit>=1.50
 python-docx>=1.0
 pillow>=10.0.0
+pandas>=2.0.0
+matplotlib>=3.7.0
+openpyxl>=3.1.0
 
 # --- Tiền xử lý ảnh (pre_processing.py) ---
 opencv-python-headless>=4.8.0

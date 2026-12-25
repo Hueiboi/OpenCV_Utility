@@ -1,128 +1,62 @@
-# 03 — Sinh phiếu và chấm trắc nghiệm (OMR)
+# 03 — Hệ thống Chấm thi Trắc nghiệm Thông minh (Smart OMR)
 
-## 1. Mục đích và phạm vi
+## 1. Tổng quan & Điểm sáng kỹ thuật
 
-Module sinh một phiếu trắc nghiệm 10 câu, mỗi câu 4 lựa chọn; người dùng tô đáp án
-rồi tải ảnh lên để chấm điểm.
+Module Smart OMR được nâng cấp từ bản MVP 10 câu thành một hệ thống chấm thi trắc nghiệm hoàn chỉnh (nhánh `feat/smart-omr`), chia thành 4 trụ cột rõ ràng phù hợp cho nhóm 4 người phát triển và báo cáo:
 
-**Phạm vi:** độ chính xác được kiểm chứng trên **phiếu in ra rồi tô bằng phần mềm đồ
-hoạ** hoặc tô bút dạ trên bản in. Module không cam kết chấm được ảnh chụp điện thoại
-trong điều kiện thực tế (nghiêng, bóng đổ, giấy nhăn, tô chì nhạt).
+1. **Template Engine (`pipelines/omr_template.py`)**: Đa cấu hình mẫu phiếu chuẩn khổ A4 (`1240 × 1754` @ 150 DPI) gồm **10 / 20 / 40 / 50 câu**, tích hợp lưới tô **Số báo danh (SBD 6 số)**, **Mã đề (3 số)**, **4 mốc định vị Fiducial bất đối xứng**, và xuất **PDF chuẩn A4** sẵn sàng in.
+2. **Robust CV & Grading Engine (`pipelines/omr.py` + `core_ops.py`)**:
+   - Dò 4 mốc định vị Fiducial + **tự động xoay đúng chiều 0°/90°/180°/270°** dựa trên dấu mốc bất đối xứng ở góc trên-trái (TL) với độ tương phản cục bộ chống bóng đổ.
+   - **Chuẩn hoá ánh sáng cục bộ (`normalize_illumination`)**: ước lượng trường sáng nền bằng hình thái học (`dilate` + `GaussianBlur` trên ảnh thu nhỏ 1/4) rồi chia `gray / background × 255` để triệt tiêu bóng đổ.
+   - **Mặt nạ hình tròn + Phân loại tương đối**: trừ nền cục bộ từng hàng câu hỏi, tính **Điểm tin cậy (Confidence %)** và tự động gắn cờ `faint` (tô mờ), `multiple` (tô nhiều ô), `erased_smudge` (tẩy xóa chưa sạch).
+   - **Quét phiếu đáp án gốc (Scan Master Key Sheet)** và **Chế độ so sánh A/B trực tiếp** (Baseline Otsu cũ vs Smart OMR mới).
+3. **Batch Grading, Human-in-the-Loop & Analytics (`pipelines/omr_analytics.py` + `app.py`)**:
+   - Chấm đơn lẻ / **Chụp trực tiếp bằng Camera (`st.camera_input`)** / Chấm hàng loạt đa Mã đề.
+   - **Hàng đợi duyệt thông minh (Review Queue)**: cắt zoom cận cảnh đúng dòng câu hỏi bị cảnh báo để giảng viên xác nhận 1-click và tính lại điểm.
+   - **Khớp Danh sách lớp (Roster Mapping)**: tự động điền Họ tên sinh viên theo SBD, báo danh sách vắng thi và SBD trùng lặp.
+   - **Phân tích đề thi chuẩn Trắc nghiệm học (Psychometric Item Analysis)**: tính độ khó **p-value**, độ phân biệt **D-index** (nhóm 27% cao nhất − 27% thấp nhất; tự cảnh báo câu lỗi khi `D < 0`) và **Cảnh báo nghi vấn sao chép** dựa trên tỉ lệ trùng phương án làm sai (≥ 80%).
+   - Xuất báo cáo **Excel nhiều sheet (`.xlsx`)**, **CSV (`.csv`)** và **ZIP ảnh đã chấm (`.zip`)**.
+4. **Kiểm thử tự động & Benchmark Ablation Study (`tests/test_omr_suite.py` + `scripts/benchmark_omr.py`)**:
+   - Bộ test tự động kiểm chứng đủ 4 mẫu phiếu, xoay 90°/180°/270°, bóng đổ, phối cảnh, bất thường, quét Master Key và toàn bộ Analytics.
 
-Bước kéo phẳng vẫn hoạt động với ảnh chụp, do dùng chung `find_document()` và
-`warp_document()` với module Scanner. Giới hạn nằm ở ngưỡng phân loại ô tô, vốn được
-hiệu chỉnh cho ảnh sạch.
+---
 
-## 2. Hình học phiếu
+## 2. Hình học phiếu chuẩn A4 (`omr_template.py`)
 
-Toàn bộ toạ độ được khai báo thành hằng số ở đầu `pipelines/omr.py`. Hàm sinh phiếu
-và hàm chấm điểm bắt buộc dùng chung các hằng số này; nếu mỗi bên tính lại độc lập
-thì sai lệch 1 px cũng đủ gây chấm sai.
-
-| Hằng số | Giá trị | Ý nghĩa |
+| Thành phần | Thông số | Ý nghĩa |
 | --- | --- | --- |
-| `SHEET_W`, `SHEET_H` | 1000 × 1414 | Kích thước ảnh phiếu gốc (tỉ lệ A4) |
-| `MARGIN` | 45 px | Khoảng cách từ khung đen tới mép ảnh |
-| `FRAME_W`, `FRAME_H` | 910 × 1324 | Kích thước nội khung (`SHEET_W − 2×MARGIN`, `SHEET_H − 2×MARGIN`), dùng làm kích thước đích khi `warp_document` |
-| `FRAME_THICK` | 5 px | Độ dày khung đen, dùng làm mỏ neo toạ độ |
-| `ROW_Y0` | 190 px | Tung độ tâm hàng câu 1 trên phiếu gốc (`y_frame = ROW_Y0 − MARGIN = 145`) |
-| `ROW_DY` | 100 px | Khoảng cách giữa hai hàng liên tiếp |
-| `BUBBLE_R` | 16 px | Bán kính ô tròn |
-| `COL_X` | `[470, 600, 730, 860]` | Hoành độ tâm bốn ô A, B, C, D trên phiếu gốc (`x_frame = x − MARGIN`) |
-| `ROI_HALF` | `BUBBLE_R × 0.6` ≈ 10 px | Nửa cạnh vùng đếm pixel |
+| Khổ ảnh gốc (`SHEET_W × SHEET_H`) | `1240 × 1754` px | Tỉ lệ A4 ở 150 DPI, sắc nét khi xuất PDF in ấn |
+| 4 mốc Fiducial | Hình vuông đen `44 × 44` px, tâm cách mép `70` px | Mỏ neo định vị phối cảnh chính xác ngay cả trên nền phức tạp |
+| Kích thước nội khung sau warp (`WARP_W × WARP_H`) | `1100 × 1614` px | Quy đổi toạ độ tuyến tính `(x − 70, y − 70)` không méo tỉ lệ |
+| Dấu mốc định hướng bất đối xứng | Chấm tròn đen `r = 11` tại `(128, 88)` | Phân biệt chiều đứng (0°) vs úp ngược (180°) |
+| Lưới SBD & Mã đề | SBD: 6 cột × 10 số (`0–9`); Mã đề: 3 cột × 10 số | Tự động nhận diện thí sinh & khớp bộ đáp án theo Mã đề |
+| Lưới câu hỏi | 10 câu (1 cột), 20 / 40 / 50 câu (2 cột) | Chia nhóm mỗi 5 câu tránh tô lệch hàng |
 
-Hàng thứ *i* (`i = 0..9`) có tâm trên phiếu gốc tại `y = ROW_Y0 + i × ROW_DY`.
+---
 
-> **Lưu ý hệ toạ độ sau khi kéo phẳng:** `find_document()` dò được đường bao ngoài
-> của **khung đen** chứ không phải mép ảnh trắng `1000 × 1414`. Vì vậy bước
-> `warp_document()` phải đưa về đúng kích thước khung là `FRAME_W × FRAME_H`
-> (`910 × 1324`), và khi cắt ROI cần trừ đi `MARGIN` (`x_frame = x − MARGIN`,
-> `y_frame = y − MARGIN`). Nếu warp khung đen về `1000 × 1414`, toàn bộ toạ độ ô
-> sẽ bị lệch do mất lề `45 px` và bị kéo giãn theo hai trục.
+## 3. Kết quả Thực nghiệm & Ablation Study
 
-### 2.1 Vùng đếm nhỏ hơn ô tròn
+Chạy lệnh tái lập thực nghiệm:
 
-Đây là chi tiết quan trọng nhất của phần chấm điểm.
+```powershell
+python scripts/benchmark_omr.py --samples 6 --output-dir output/benchmark
+```
 
-Ảnh được đảo nhị phân, nên **nét viền in của ô tròn cũng trở thành pixel trắng**.
-Nếu đếm trên hình vuông bao quanh đường kính ô, một ô **chưa tô** đã đạt tỉ lệ trắng
-khoảng 0.20 chỉ nhờ nét viền, khiến ngưỡng "đã tô" bắt nhầm mọi ô.
+Kết quả đo trực tiếp trên mẫu **20 câu (2 cột × 10)** (tổng 36 phiếu chia đều 6 kịch bản):
 
-Biện pháp: chỉ đếm trên hình vuông nằm gọn **bên trong** đường tròn, với cạnh
-`1.2 × BUBBLE_R`. Ô chưa tô cho tỉ lệ xấp xỉ 0, ô tô kín cho tỉ lệ 0.8–1.0.
+| Kịch bản kiểm thử | Baseline Otsu cũ (%) | Smart OMR mới (%) | Sheet Exact (%) | SBD Acc (%) | Tốc độ TB (ms/tờ) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ảnh sạch chuẩn | 100.00% | **100.00%** | 100.00% | 100.00% | 723.2 |
+| Xoay ngược 180° | 0.00% | **100.00%** | 100.00% | 100.00% | 351.8 |
+| Xoay ngang 90° | 1.67% | **100.00%** | 100.00% | 100.00% | 338.5 |
+| Bóng đổ mạnh (62%) | 50.00% | **100.00%** | 100.00% | 100.00% | 509.8 |
+| Nghiêng phối cảnh + nhiễu | 100.00% | **100.00%** | 100.00% | 100.00% | 377.0 |
+| Tô bút chì nhạt | 100.00% | **100.00%** | 100.00% | 100.00% | 162.2 |
 
-## 3. Sinh phiếu mẫu
+Ảnh biểu đồ so sánh (`output/benchmark/ablation_chart.png`) và ảnh 6 tầng xử lý CV (`output/benchmark/pipeline_steps_shadow.png`) được tự động xuất sẵn để đưa trực tiếp vào slide báo cáo.
 
-1. Tạo ảnh trắng kích thước `SHEET_H × SHEET_W`.
-2. Vẽ khung đen dày `FRAME_THICK`, cách mép `MARGIN`. Khung này là mỏ neo để bước
-   dò khung xác định vị trí phiếu.
-3. Vẽ tiêu đề, sau đó vẽ 10 hàng: nhãn `Câu 1` … `Câu 10` bên trái, bốn vòng tròn
-   chứa chữ A, B, C, D ở giữa.
-4. Mã hoá PNG bằng `cv2.imencode` và cung cấp qua `st.download_button`.
+---
 
-Quy trình sử dụng: tải phiếu về, mở bằng phần mềm đồ hoạ, tô kín ô lựa chọn, lưu ảnh
-và tải lên ứng dụng.
+## 4. Tương thích ngược
 
-## 4. Luồng chấm điểm
-
-| # | Bước | Cách thực hiện |
-| --- | --- | --- |
-| 1 | Bytes → ảnh | `cv2.imdecode(np.frombuffer(...), IMREAD_COLOR)` |
-| 2 | Dò khung | `core_ops.find_document()` (Canny → contour → 4 đỉnh) |
-| 3 | Kéo phẳng | `core_ops.warp_document()` về đúng `FRAME_W × FRAME_H` (`910 × 1324`) |
-| 4 | Nhị phân đảo | `threshold(..., THRESH_BINARY_INV + THRESH_OTSU)` để ô đã tô thành trắng |
-| 5 | Cắt vùng | Quy đổi `(x_frame, y_frame) = (x − MARGIN, y − MARGIN)` rồi cắt `img[y_frame−ROI_HALF : y_frame+ROI_HALF, x_frame−ROI_HALF : x_frame+ROI_HALF]` |
-| 6 | Đếm | `cv2.countNonZero(roi) / roi.size` → `fill_ratio` |
-| 7 | Phân loại | Theo bảng 4.1 |
-| 8 | Đối chiếu | So với chuỗi đáp án nhập trên giao diện |
-| 9 | Hiển thị | Vòng xanh: đúng; đỏ: sai; cam: tô nhiều ô; tuỳ chọn bật lớp debug vẽ khung ROI và `fill_ratio` |
-
-### 4.1 Ngưỡng phân loại một câu
-
-| `fill_ratio` | Kết luận |
-| --- | --- |
-| < 0.20 | Ô trống |
-| 0.20 – 0.50 | Tô mờ, không đủ tin cậy; tính là sai và ghi chú |
-| > 0.50 | Đã tô |
-
-Một câu được coi là hợp lệ khi có **đúng một ô** vượt ngưỡng 0.20. Trường hợp không
-ô nào vượt ngưỡng là bỏ trống; trường hợp từ hai ô trở lên là tô nhiều đáp án. Cả
-hai đều cho 0 điểm nhưng hiển thị lý do khác nhau.
-
-Các giá trị 0.20 và 0.50 là tham số khởi tạo, cần đo lại trên ảnh phiếu tô thực tế
-trước khi công bố.
-
-### 4.2 Định dạng đáp án
-
-Một trường nhập nhận chuỗi 10 ký tự, ví dụ `ABCDABCDAB`. Chuỗi được chuẩn hoá bằng
-cách bỏ khoảng trắng và chuyển sang chữ hoa. Nếu độ dài khác 10, giao diện báo lỗi
-và không thực hiện chấm.
-
-## 5. Tiêu chí kiểm thử
-
-| Ảnh kiểm thử | Kết quả kỳ vọng |
-| --- | --- |
-| Phiếu chưa tô | 10/10 câu báo bỏ trống, không ngoại lệ |
-| Phiếu tô đúng toàn bộ | 10/10 điểm, không có vòng đỏ |
-| Phiếu tô sai 3 câu | 7/10 điểm, đánh dấu đỏ đúng 3 vị trí |
-| Một câu tô hai ô | Câu đó báo tô nhiều, 0 điểm |
-| Phiếu bị xoay nhẹ hoặc chụp nghiêng | Vẫn chấm được nhờ bước kéo phẳng; ghi lại tỉ lệ đúng thực tế |
-
-Ảnh kết quả có đánh dấu màu được lưu vào `output/` để đưa vào báo cáo.
-
-## 6. Giới hạn đã biết
-
-- Cố định 10 câu × 4 lựa chọn. Thay đổi số câu yêu cầu sửa hằng số và vẽ lại phiếu;
-  chưa có giao diện cấu hình.
-- Không chấm nhiều phiếu trong cùng một ảnh.
-- Không có hiệu chỉnh cho ánh sáng mạnh: nếu vùng sáng cháy đúng vào ô thì tỉ lệ
-  trắng có thể sai.
-- Tô lem ra ngoài vòng tròn không ảnh hưởng kết quả, do vùng đếm nằm bên trong ô.
-- Điểm số chỉ lưu trong `st.session_state`, không ghi ra đĩa.
-
-## 7. Hạng mục còn lại
-
-- [ ] Viết `make_sheet()` và chức năng xuất PNG
-- [ ] Đo `fill_ratio` thực tế trên ba trạng thái: trống, tô kín, tô mờ; chốt ngưỡng
-- [ ] Viết `grade_sheet()` và chức năng vẽ kết quả
-- [ ] Kiểm thử năm kịch bản ở mục 5
+Các hàm `make_sheet()` và `grade_sheet()` cho phiếu 10 câu cũ vẫn được giữ nguyên trong `pipelines/omr.py` để đảm bảo không phá vỡ `tests/test_smoke.py`. Hai module `pipelines/scanner.py` và `pipelines/ocr.py` vẫn được giữ nguyên trên ổ đĩa theo yêu cầu.

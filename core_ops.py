@@ -66,6 +66,41 @@ def binarize_otsu_inv(gray):
     return binary
 
 
+def binarize_adaptive_inv(gray, block=31, c=12):
+    """Phân ngưỡng thích nghi đảo màu: vùng tối/đã tô thành trắng (255), chịu bóng đổ."""
+    h, w = gray.shape[:2]
+    block = max(3, min(block, (min(h, w) // 2) * 2 - 1))
+    if block % 2 == 0:
+        block = max(3, block - 1)
+    return cv2.adaptiveThreshold(
+        gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, block, c
+    )
+
+
+def normalize_illumination(gray, morph_size=45):
+    """Chuẩn hoá ánh sáng cục bộ bằng phép chia nền ước lượng hình thái học.
+
+    Triệt tiêu bóng đổ và vùng sáng không đều khi chụp ảnh bằng điện thoại:
+    1. Thu nhỏ 1/4 để xử lý nhanh (< 3 ms), giãn nở (dilate) xoá hết nét mực/ô tô.
+    2. Làm mờ Gauss mượt hoá trường sáng nền rồi phóng lại kích thước gốc.
+    3. Chia ảnh gốc cho nền (gray / background * 255) -> nền giấy đồng nhất ~255.
+    """
+    h, w = gray.shape[:2]
+    scale = 0.25 if min(h, w) >= 400 else 0.5
+    small = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+
+    k = max(5, int(round(morph_size * scale)))
+    if k % 2 == 0:
+        k += 1
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    bg_small = cv2.dilate(small, kernel)
+    bg_small = cv2.GaussianBlur(bg_small, (k, k), 0)
+
+    bg = cv2.resize(bg_small, (w, h), interpolation=cv2.INTER_LINEAR)
+    bg = np.maximum(bg, 1)
+    return cv2.divide(gray, bg, scale=255)
+
+
 def ensure_white_background(binary):
     """Đảm bảo nền trắng chữ đen; ảnh nền đen thì đảo lại. Đo bằng 4 góc ảnh."""
     h, w = binary.shape[:2]

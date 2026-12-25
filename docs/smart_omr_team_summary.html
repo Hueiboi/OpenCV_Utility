@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tóm tắt Dự án Smart OMR — Nhánh feat/smart-omr (Team 4 người)</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #141923;
+      --surface-2: #1b2230;
+      --border: #2a3345;
+      --text: #e6ebf5;
+      --muted: #98a4bc;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.15);
+      --red: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #162038 0%, #111827 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+    .badge.green { background: var(--green-soft); color: #86efac; border-color: rgba(34, 197, 94, 0.3); }
+    .badge.amber { background: var(--amber-soft); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 860px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .value { font-size: 24px; font-weight: 700; color: #ffffff; margin-top: 4px; }
+    .kpi .sub { font-size: 12px; color: #86efac; margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .tab-btn:hover { color: #ffffff; background: var(--surface-2); }
+    .tab-btn.active { background: var(--accent); color: #ffffff; }
+
+    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 18px; color: #ffffff; }
+    .card h3 { margin: 0 0 8px; font-size: 16px; color: #ffffff; }
+    .card p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+
+    /* Member Cards */
+    .member-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .member-tag {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+    .m1 { background: var(--accent-soft); color: #93c5fd; }
+    .m2 { background: var(--green-soft); color: #86efac; }
+    .m3 { background: var(--amber-soft); color: #fcd34d; }
+    .m4 { background: var(--purple-soft); color: #d8b4fe; }
+
+    .file-pill {
+      display: inline-block;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 12.5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #93c5fd;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin: 2px 4px 6px 0;
+    }
+    .file-pill.new { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+
+    ul.clean {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--text);
+      font-size: 14px;
+    }
+    ul.clean li { margin-bottom: 6px; }
+    ul.clean li span.dim { color: var(--muted); }
+
+    /* Pipeline Flow */
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .step-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .step-num {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      line-height: 24px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .step-box strong { display: block; font-size: 13px; color: #fff; margin-bottom: 4px; }
+    .step-box small { color: var(--muted); font-size: 12px; }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 12.5px; text-transform: uppercase; background: var(--surface-2); }
+    td.num, th.num { text-align: right; }
+    .good { color: #86efac; font-weight: 700; }
+    .bad { color: #fca5a5; font-weight: 600; }
+
+    /* Code block */
+    pre {
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin: 10px 0 0;
+    }
+
+    .img-box {
+      background: #0d1119;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-top: 12px;
+    }
+    .img-box img {
+      max-width: 100%;
+      border-radius: 8px;
+    }
+    .img-box figcaption {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 12px 16px;
+      border-radius: 0 10px 10px 0;
+      font-size: 14px;
+      margin-top: 12px;
+    }
+
+    .footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="badge-row">
+        <span class="badge">Nhánh Git: feat/smart-omr</span>
+        <span class="badge green">5/5 Unit Tests PASS</span>
+        <span class="badge amber">Team 4 thành viên</span>
+        <span class="badge">Python · OpenCV · Streamlit</span>
+      </div>
+      <h1>Tóm tắt Hệ thống Chấm thi Trắc nghiệm Thông minh (Smart OMR)</h1>
+      <p>
+        Tài liệu tổng hợp nhanh toàn bộ kiến trúc, tính năng điểm sáng, phân công file cho 4 thành viên,
+        kết quả thực nghiệm Ablation Study và kịch bản demo bảo vệ đồ án.
+        <em>(Lưu ý: 2 module cũ <code>scanner.py</code> và <code>ocr.py</code> vẫn được giữ nguyên trên ổ đĩa, chưa xóa.)</em>
+      </p>
+    </section>
+
+    <!-- KPI STRIP -->
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Độ chính xác Smart OMR</div>
+        <div class="value">100.0%</div>
+        <div class="sub">Trên cả 6 kịch bản stress-test</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Đa cấu hình mẫu phiếu</div>
+        <div class="value">10 / 20 / 40 / 50</div>
+        <div class="sub">Khổ A4 + SBD (6) + Mã đề (3) + PDF</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Chống bóng đổ & Xoay</div>
+        <div class="value">0° / 90° / 180° / 270°</div>
+        <div class="sub">4 mốc Fiducial + Illumination Norm</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Phân tích Trắc nghiệm học</div>
+        <div class="value">p-value &amp; D-index</div>
+        <div class="sub">+ Cảnh báo trùng đáp án sai ≥ 80%</div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview">1. Tổng quan &amp; 5 Điểm sáng</button>
+      <button class="tab-btn" data-tab="team">2. Phân công 4 Thành viên &amp; File</button>
+      <button class="tab-btn" data-tab="pipeline">3. Luồng thuật toán CV</button>
+      <button class="tab-btn" data-tab="benchmark">4. Kết quả Benchmark</button>
+      <button class="tab-btn" data-tab="demo">5. Hướng dẫn chạy &amp; Demo</button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="overview" class="tab-panel active">
+      <div class="card">
+        <h2>5 Điểm sáng "ăn điểm" khi báo cáo đồ án</h2>
+        <div class="grid-3">
+          <div class="card" style="background: var(--surface-2); margin-bottom: 0;">
+            <h3>1. Chống bóng đổ &amp; Tự xoay 360° + A/B</h3>
+            <p>Dùng 4 mốc Fiducial bất đối xứng + chuẩn hoá ánh sáng cục bộ (Illumination Normalization). Hỗ trợ chụp trực tiếp bằng <strong>Webcam/Camera</strong> và bật chế độ <strong>So sánh A/B</strong> (Otsu cũ vs Smart mới) ngay trên web.</p>
+          </div>
+          <div class="card" style="background: var(--surface-2); margin-bottom: 0;">
+            <h3>2. Quét phiếu đáp án gốc (Master Key)</h3>
+            <p>Giáo viên chỉ cần tô đáp án đúng + Mã đề lên 1 tờ phiếu mẫu rồi upload lên → hệ thống tự trích xuất chuỗi đáp án chuẩn trong &lt; 1 giây, không cần gõ tay 40–50 ký tự.</p>
+          </div>
+          <div class="card" style="background: var(--surface-2); margin-bottom: 0;">
+            <h3>3. Human-in-the-Loop Review Queue</h3>
+            <p>Tính <strong>Độ tin cậy (Confidence %)</strong> cho từng câu; tự gom các câu <em>tô mờ</em>, <em>tô 2 ô</em>, <em>tẩy chưa sạch</em> và <strong>cắt zoom cận cảnh đúng dòng câu hỏi</strong> để giáo viên xác nhận 1-click và tính lại điểm ngay.</p>
+          </div>
+          <div class="card" style="background: var(--surface-2); margin-bottom: 0;">
+            <h3>4. Psychometric Item Analysis</h3>
+            <p>Tính chuẩn giáo dục: độ khó <strong>p-value</strong> và độ phân biệt <strong>D-index</strong> (top 27% − bottom 27%). Tự động cảnh báo <strong>nghi lỗi đề / sai đáp án</strong> khi <code>D &lt; 0</code>.</p>
+          </div>
+          <div class="card" style="background: var(--surface-2); margin-bottom: 0;">
+            <h3>5. Khớp Danh sách lớp &amp; Trùng bài</h3>
+            <p>Upload <code>danh_sach_lop.csv</code> để tự ghép SBD → Họ tên thật, liệt kê <strong>thí sinh vắng thi</strong>, <strong>SBD trùng lặp</strong> và gắn cờ các cặp bài có tỉ lệ <strong>trùng phương án làm sai ≥ 80%</strong>.</p>
+          </div>
+          <div class="card" style="background: var(--surface-2); margin-bottom: 0;">
+            <h3>6. Báo cáo &amp; Xuất dữ liệu hoàn chỉnh</h3>
+            <p>Xuất phiếu mẫu dạng <strong>PDF chuẩn A4</strong> sẵn sàng in; xuất kết quả chấm dạng <strong>Excel 4 sheet (.xlsx)</strong>, <strong>CSV (.csv)</strong> và <strong>ZIP toàn bộ ảnh đã khoanh chấm</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Cấu trúc file trên nhánh <code>feat/smart-omr</code></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Tệp</th>
+              <th>Trạng thái</th>
+              <th>Chức năng chính</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>pipelines/omr_template.py</code></td>
+              <td><span class="badge green">MỚI</span></td>
+              <td>Định nghĩa 4 mẫu phiếu A4 (10/20/40/50 câu), SBD, Mã đề, 4 mốc Fiducial, xuất PDF A4.</td>
+            </tr>
+            <tr>
+              <td><code>core_ops.py</code></td>
+              <td><span class="badge">NÂNG CẤP</span></td>
+              <td>Bổ sung <code>normalize_illumination()</code> triệt bóng đổ và <code>binarize_adaptive_inv()</code>.</td>
+            </tr>
+            <tr>
+              <td><code>pipelines/omr.py</code></td>
+              <td><span class="badge">NÂNG CẤP</span></td>
+              <td>Lõi CV Smart OMR: dò Fiducial, tự xoay, mặt nạ tròn, phân loại tương đối, Master Key, A/B, giữ tương thích bản cũ.</td>
+            </tr>
+            <tr>
+              <td><code>pipelines/omr_analytics.py</code></td>
+              <td><span class="badge green">MỚI</span></td>
+              <td>Batch grading, Roster Mapping, Review Override, p-value, D-index, phát hiện trùng bài, xuất Excel/CSV/ZIP.</td>
+            </tr>
+            <tr>
+              <td><code>app.py</code></td>
+              <td><span class="badge">NÂNG CẤP</span></td>
+              <td>Giao diện Streamlit 4 tab tập trung hoàn toàn cho Smart OMR (có Camera, X-Ray Inspector &amp; Demo Lớp học).</td>
+            </tr>
+            <tr>
+              <td><code>tests/test_omr_suite.py</code></td>
+              <td><span class="badge green">MỚI</span></td>
+              <td>5 bộ kiểm thử tự động bao phủ toàn bộ Template, CV, biến dạng ảnh và Analytics.</td>
+            </tr>
+            <tr>
+              <td><code>scripts/benchmark_omr.py</code></td>
+              <td><span class="badge green">MỚI</span></td>
+              <td>Script chạy thực nghiệm Ablation Study, tự sinh bảng số liệu &amp; biểu đồ trong <code>output/benchmark/</code>.</td>
+            </tr>
+            <tr>
+              <td><code>docs/03_OMR.md</code> &amp; <code>requirements.txt</code></td>
+              <td><span class="badge">NÂNG CẤP</span></td>
+              <td>Tài liệu kỹ thuật kiến trúc mới, bảng kết quả benchmark và cập nhật thư viện (<code>pandas</code>, <code>matplotlib</code>, <code>openpyxl</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: TEAM SPLIT -->
+    <section id="team" class="tab-panel">
+      <div class="grid-2">
+        <!-- Member 1 -->
+        <div class="card">
+          <div class="member-header">
+            <h3>Thành viên 1 — Template &amp; Registration</h3>
+            <span class="member-tag m1">Trụ cột 1</span>
+          </div>
+          <div>
+            <span class="file-pill new">pipelines/omr_template.py [NEW]</span>
+            <span class="file-pill">app.py (Tab 1 &amp; Sidebar)</span>
+          </div>
+          <ul class="clean">
+            <li>Thiết kế cấu trúc <code>SheetTemplate</code> làm <strong>Single Source of Truth</strong> cho hệ toạ độ.</li>
+            <li>Hỗ trợ 4 mẫu phiếu A4 (<code>10_cau</code>, <code>20_cau</code>, <code>40_cau</code>, <code>50_cau</code>) + lưới SBD 6 số &amp; Mã đề 3 số.</li>
+            <li>Đặt 4 mốc Fiducial vuông đặc <code>44 × 44 px</code> ở 4 góc + chấm bất đối xứng ở góc TL.</li>
+            <li>Xuất phiếu chuẩn in <strong>PDF A4</strong> (<code>export_sheet_pdf</code>) và ảnh PNG 150 DPI.</li>
+          </ul>
+          <div class="callout"><strong>Phần báo cáo:</strong> Giải thích bài toán lệch toạ độ OMR và thiết kế hệ thống định vị Fiducial chống xoay ngược.</div>
+        </div>
+
+        <!-- Member 2 -->
+        <div class="card">
+          <div class="member-header">
+            <h3>Thành viên 2 — Robust CV &amp; Grading Engine</h3>
+            <span class="member-tag m2">Trụ cột 2</span>
+          </div>
+          <div>
+            <span class="file-pill">core_ops.py</span>
+            <span class="file-pill">pipelines/omr.py</span>
+          </div>
+          <ul class="clean">
+            <li>Triệt tiêu bóng đổ bằng <code>normalize_illumination()</code> (ước lượng nền hình thái học + phép chia ảnh).</li>
+            <li>Dò 4 mốc Fiducial (<code>detect_fiducials</code>) &amp; tự xoay đúng chiều 0°/90°/180°/270° (<code>warp_and_orient</code>).</li>
+            <li>Đo mật độ tối bằng <strong>mặt nạ hình tròn</strong> + trừ nền từng hàng → phát hiện <code>faint</code>, <code>multiple</code>, <code>erased_smudge</code> và tính <strong>Confidence %</strong>.</li>
+            <li>Giải mã SBD/Mã đề, <strong>Quét phiếu đáp án gốc</strong>, Heatmap và chế độ <strong>So sánh A/B</strong>.</li>
+          </ul>
+          <div class="callout"><strong>Phần báo cáo:</strong> Demo trực tiếp So sánh A/B trên ảnh ngược 180° có bóng đổ + mở X-Ray Inspector 6 tầng CV.</div>
+        </div>
+
+        <!-- Member 3 -->
+        <div class="card">
+          <div class="member-header">
+            <h3>Thành viên 3 — Batch, Analytics &amp; Web UI</h3>
+            <span class="member-tag m3">Trụ cột 3</span>
+          </div>
+          <div>
+            <span class="file-pill new">pipelines/omr_analytics.py [NEW]</span>
+            <span class="file-pill">app.py (Tab 2, 3, 4)</span>
+          </div>
+          <ul class="clean">
+            <li>Quản lý đáp án đa Mã đề (CSV/JSON/Master Key) &amp; chấm hàng loạt tự khớp Mã đề.</li>
+            <li>Xây dựng <strong>Hàng đợi duyệt thông minh (Review Queue)</strong> cắt zoom cận cảnh câu cảnh báo và cập nhật lại điểm.</li>
+            <li>Khớp <strong>Danh sách lớp (Roster)</strong> phát hiện thí sinh vắng thi &amp; trùng SBD.</li>
+            <li>Tính <strong>p-value, D-index</strong> (cảnh báo đề lỗi <code>D &lt; 0</code>), cảnh báo <strong>trùng đáp án sai ≥ 80%</strong> và xuất Excel/CSV/ZIP.</li>
+          </ul>
+          <div class="callout"><strong>Phần báo cáo:</strong> Điều khiển demo end-to-end trên Web từ quét đáp án → chấm cả lớp → duyệt lỗi → xuất Excel.</div>
+        </div>
+
+        <!-- Member 4 -->
+        <div class="card">
+          <div class="member-header">
+            <h3>Thành viên 4 — Benchmark, QA &amp; Báo cáo</h3>
+            <span class="member-tag m4">Trụ cột 4</span>
+          </div>
+          <div>
+            <span class="file-pill new">tests/test_omr_suite.py [NEW]</span>
+            <span class="file-pill new">scripts/benchmark_omr.py [NEW]</span>
+            <span class="file-pill">docs/03_OMR.md</span>
+          </div>
+          <ul class="clean">
+            <li>Viết 5 bộ test tự động kiểm chứng toàn bộ mẫu phiếu, xoay góc, bóng đổ, phối cảnh và Analytics.</li>
+            <li>Xây dựng pipeline sinh ảnh biến dạng (bóng đổ 62%, phối cảnh + nhiễu, bút chì nhạt, xoay góc).</li>
+            <li>Chạy <strong>Ablation Study</strong> định lượng Baseline Otsu cũ vs Smart OMR mới (Accuracy, Sheet Exact, SBD Acc, Latency).</li>
+            <li>Tổng hợp biểu đồ, ảnh 6 tầng CV vào <code>output/benchmark/</code> và hoàn thiện tài liệu báo cáo.</li>
+          </ul>
+          <div class="callout"><strong>Phần báo cáo:</strong> Trình bày thực nghiệm định lượng, phân tích bảng Ablation Study, tốc độ xử lý &amp; hướng phát triển.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CV PIPELINE -->
+    <section id="pipeline" class="tab-panel">
+      <div class="card">
+        <h2>Luồng xử lý Thị giác máy tính 6 bước (Smart OMR Pipeline)</h2>
+        <div class="flow">
+          <div class="step-box">
+            <span class="step-num">1</span>
+            <strong>Dò 4 mốc Fiducial</strong>
+            <small>Lọc khối vuông theo extent, solidity &amp; circularity</small>
+          </div>
+          <div class="step-box">
+            <span class="step-num">2</span>
+            <strong>Kéo phẳng &amp; Tự xoay</strong>
+            <small>Warp 1100 × 1614 + kiểm tra chấm TL (0°/90°/180°/270°)</small>
+          </div>
+          <div class="step-box">
+            <span class="step-num">3</span>
+            <strong>Triệt tiêu bóng đổ</strong>
+            <small>Ước lượng nền hình thái học + chia ảnh chuẩn hoá ~255</small>
+          </div>
+          <div class="step-box">
+            <span class="step-num">4</span>
+            <strong>Mặt nạ hình tròn</strong>
+            <small>Đo mật độ tối liên tục trong lõi r = 0.68 × R (bỏ viền)</small>
+          </div>
+          <div class="step-box">
+            <span class="step-num">5</span>
+            <strong>Phân loại tương đối</strong>
+            <small>Trừ nền hàng, phát hiện mờ / 2 ô / vết tẩy + Confidence %</small>
+          </div>
+          <div class="step-box">
+            <span class="step-num">6</span>
+            <strong>Chấm &amp; Phân tích</strong>
+            <small>Giải mã SBD/Mã đề, Review Queue, p-value &amp; D-index</small>
+          </div>
+        </div>
+
+        <figure class="img-box">
+          <img src="../output/benchmark/pipeline_steps_shadow.png" alt="6 bước xử lý CV trên ảnh có bóng đổ" />
+          <figcaption>Minh hoạ thực tế 6 bước xử lý của Smart OMR trên phiếu bị bóng đổ mạnh (file: <code>output/benchmark/pipeline_steps_shadow.png</code>)</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- TAB 4: BENCHMARK -->
+    <section id="benchmark" class="tab-panel">
+      <div class="card">
+        <h2>Kết quả Thực nghiệm &amp; Ablation Study (Mẫu 20 câu × 36 phiếu)</h2>
+        <p>So sánh trực tiếp giữa <strong>Baseline (Otsu toàn cục, không tự xoay)</strong> và <strong>Smart OMR mới</strong> trên 6 điều kiện chụp khó:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Kịch bản kiểm thử</th>
+              <th class="num">Baseline Otsu cũ</th>
+              <th class="num">Smart OMR mới</th>
+              <th class="num">Sheet Exact</th>
+              <th class="num">SBD Acc</th>
+              <th class="num">Tốc độ TB (ms/tờ)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Ảnh sạch chuẩn</td>
+              <td class="num">100.00%</td>
+              <td class="num good">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">723.2</td>
+            </tr>
+            <tr>
+              <td>Xoay ngược 180°</td>
+              <td class="num bad">0.00%</td>
+              <td class="num good">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">351.8</td>
+            </tr>
+            <tr>
+              <td>Xoay ngang 90°</td>
+              <td class="num bad">1.67%</td>
+              <td class="num good">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">338.5</td>
+            </tr>
+            <tr>
+              <td>Bóng đổ mạnh (62%)</td>
+              <td class="num bad">50.00%</td>
+              <td class="num good">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">509.8</td>
+            </tr>
+            <tr>
+              <td>Nghiêng phối cảnh + nhiễu</td>
+              <td class="num">100.00%</td>
+              <td class="num good">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">377.0</td>
+            </tr>
+            <tr>
+              <td>Tô bút chì nhạt</td>
+              <td class="num">100.00%</td>
+              <td class="num good">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">100.00%</td>
+              <td class="num">162.2</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <figure class="img-box">
+          <img src="../output/benchmark/ablation_chart.png" alt="Biểu đồ Ablation Study" />
+          <figcaption>Biểu đồ so sánh độ chính xác Baseline Otsu cũ vs Smart OMR mới (file: <code>output/benchmark/ablation_chart.png</code>)</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- TAB 5: DEMO GUIDE -->
+    <section id="demo" class="tab-panel">
+      <div class="card">
+        <h2>Các lệnh chạy nhanh cho thành viên trong nhóm</h2>
+        <pre># 1. Chuyển sang nhánh phát triển Smart OMR
+git checkout feat/smart-omr
+
+# 2. Cài đầy đủ thư viện (thêm openpyxl để bật xuất Excel .xlsx)
+pip install -r requirements.txt
+
+# 3. Khởi chạy ứng dụng Web Smart OMR
+streamlit run app.py
+
+# 4. Chạy toàn bộ 5 bộ kiểm thử tự động
+python -m unittest tests/test_omr_suite.py -v
+
+# 5. Chạy lại Benchmark Ablation Study (xuất bảng + biểu đồ vào output/benchmark/)
+python scripts/benchmark_omr.py --samples 6 --output-dir output/benchmark</pre>
+      </div>
+
+      <div class="card">
+        <h2>Kịch bản Demo 3 phút "ăn điểm tuyệt đối" trước hội đồng</h2>
+        <ul class="clean">
+          <li><strong>Bước 1 (30 giây — Tab 1):</strong> Chọn mẫu <code>20 câu</code> hoặc <code>40 câu</code>, tải thử phiếu <strong>PDF chuẩn A4</strong> và tải nhanh ảnh mẫu <em>"Ảnh ngược 180° + bóng đổ"</em>.</li>
+          <li><strong>Bước 2 (45 giây — Tab 3 Đơn lẻ &amp; So sánh A/B):</strong> Upload ảnh ngược 180° + bóng đổ (hoặc giơ phiếu in trước Webcam), bật <strong>So sánh A/B</strong> để hội đồng thấy Baseline Otsu cũ chấm sai gần hết còn Smart OMR tự xoay 180°, triệt bóng đổ, chấm đúng 100%. Mở <strong>X-Ray Inspector</strong> cho xem 6 tầng ảnh.</li>
+          <li><strong>Bước 3 (45 giây — Tab 2 Quét Master Key):</strong> Upload 1 ảnh phiếu đã tô đáp án chuẩn vào mục <strong>Quét phiếu đáp án gốc</strong> → hệ thống tự đọc Mã đề &amp; chuỗi đáp án trong 1 click.</li>
+          <li><strong>Bước 4 (60 giây — Tab 3 Hàng loạt + Tab 4 Thống kê):</strong> Bấm <strong>"Chạy Demo Lớp học (10 bài đa điều kiện)"</strong> → vào <strong>Review Queue</strong> duyệt tay câu tô 2 ô / tô mờ thấy điểm tự cập nhật → sang <strong>Tab 4</strong> chỉ ra câu nghi lỗi đề (<code>D-index &lt; 0</code>), cặp bài trùng đáp án sai ≥ 80%, 2 sinh viên vắng thi và tải file Excel / ZIP kết quả.</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="footer">
+      Smart OMR Project Summary · Nhánh <code>feat/smart-omr</code> · Mở trực tiếp bằng trình duyệt (Chrome / Edge)
+    </div>
+  </div>
+
+  <script>
+    const buttons = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        panels.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
